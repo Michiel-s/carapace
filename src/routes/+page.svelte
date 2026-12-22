@@ -7,10 +7,13 @@
 	import { onMount } from "svelte";
 	import { toast } from "svelte-sonner";
 
+	import { afterNavigate, replaceState } from "$app/navigation";
+	import { page } from "$app/state";
 	import { SAMPLE_TURTLE } from "$lib/constants/sample";
 	import { createLogger } from "$lib/logger";
 	import { tabsStore } from "$lib/stores/tabs.svelte";
 	import { lineForNodeUri } from "$lib/utils/lines";
+	import { importOntologyFromUrl } from "$lib/utils/remote";
 
 	import { Button } from "$lib/components/ui/button";
 	import * as Resizable from "$lib/components/ui/resizable/index.js";
@@ -86,12 +89,30 @@
 		}
 	});
 
+	async function loadFromUrlParam(): Promise<void> {
+		const ontologyUrl = new URL(window.location.href).searchParams.get("url");
+		if (ontologyUrl) await importOntologyFromUrl(ontologyUrl);
+	}
+
+	// Strip the parameter so a refresh doesn't import the file again.
+	// Done in afterNavigate because SvelteKit's router isn't initialised yet in onMount.
+	afterNavigate(({ type }) => {
+		if (type !== "enter" || !page.url.searchParams.has("url")) return;
+		const pageUrl = new URL(page.url);
+		pageUrl.searchParams.delete("url");
+		// Same-page URL rewrite that preserves other query params, which resolve() can't express.
+		// eslint-disable-next-line svelte/no-navigation-without-resolve
+		replaceState(pageUrl, page.state);
+	});
+
 	onMount(() => {
 		isMobile = window.innerWidth < 768;
 		tabsStore.loadFromStorage();
-		if (tabsStore.tabs.length === 0) {
-			tabsStore.addTab("File 1", SAMPLE_TURTLE);
-		}
+		loadFromUrlParam().then(() => {
+			if (tabsStore.tabs.length === 0) {
+				tabsStore.addTab("File 1", SAMPLE_TURTLE);
+			}
+		});
 	});
 </script>
 
