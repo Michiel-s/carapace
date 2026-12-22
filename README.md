@@ -26,6 +26,7 @@
 - **Search and Node-Line Mappings:** Searchbars in both the graph and editor. Buttons on the separator allow for line-to-node and node-to-line jumps based on selected cursor line or selected node.
 - **Export as SVG:** Export to a high-quality visualisation that fits to the graph's bounding box.
 - **Export/ Import State:** Export and import the state of TTL, graph and settings together to pick up exactly where you left off.
+- **Import from URL:** Load a Turtle or RDF/XML file from the web via _Import → Import from URL…_, or link to it directly with `?url=`, e.g. `https://carapace.space/?url=https://example.org/ontology.ttl`. The hosting server must allow cross-origin (CORS) requests.
 - **Light/ Dark Mode:** Good looking light and dark modes.
 
 ## Architecture
