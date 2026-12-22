@@ -6,8 +6,10 @@
 	import { tabsStore } from "$lib/stores/tabs.svelte";
 	import { downloadBlob } from "$lib/utils/export";
 	import { rdfXmlToTurtle } from "$lib/utils/rdfxml";
+	import { importOntologyFromUrl } from "$lib/utils/remote";
 
 	import { Button } from "$lib/components/ui/button";
+	import * as Dialog from "$lib/components/ui/dialog";
 	import * as DropdownMenu from "$lib/components/ui/dropdown-menu";
 	import { Input } from "$lib/components/ui/input";
 	import * as Tabs from "$lib/components/ui/tabs";
@@ -16,6 +18,7 @@
 	import Edit2 from "@lucide/svelte/icons/edit-2";
 	import FileCode from "@lucide/svelte/icons/file-code";
 	import FileImage from "@lucide/svelte/icons/file-image";
+	import Link from "@lucide/svelte/icons/link";
 	import MoreVertical from "@lucide/svelte/icons/more-vertical";
 	import Plus from "@lucide/svelte/icons/plus";
 	import Turtle from "@lucide/svelte/icons/turtle";
@@ -28,6 +31,9 @@
 	let renameInput = $state<string>("");
 	let dragTabId = $state<string | null>(null);
 	let dropIndex = $state<number | null>(null);
+	let urlDialogOpen = $state(false);
+	let urlInput = $state("");
+	let urlLoading = $state(false);
 
 	function handleTabChange(value: string | undefined) {
 		if (!value) return;
@@ -164,6 +170,20 @@
 		input.value = "";
 	}
 
+	async function handleImportUrl(event: SubmitEvent) {
+		event.preventDefault();
+		const url = urlInput.trim();
+		if (!url || urlLoading) return;
+
+		urlLoading = true;
+		const ok = await importOntologyFromUrl(url);
+		urlLoading = false;
+		if (ok) {
+			urlDialogOpen = false;
+			urlInput = "";
+		}
+	}
+
 	function handleDragStart(e: DragEvent, id: string) {
 		dragTabId = id;
 		e.dataTransfer?.setData("text/plain", id);
@@ -290,7 +310,7 @@
 			>
 				<Upload class="h-4 w-4" />
 			</DropdownMenu.Trigger>
-			<DropdownMenu.Content class="w-40">
+			<DropdownMenu.Content class="w-48">
 				<DropdownMenu.Item onclick={() => ttlFileInput?.click()}>
 					<FileCode />Import TTL
 				</DropdownMenu.Item>
@@ -299,6 +319,9 @@
 				</DropdownMenu.Item>
 				<DropdownMenu.Item onclick={() => carapaceFileInput?.click()}>
 					<Turtle />Import Carapace
+				</DropdownMenu.Item>
+				<DropdownMenu.Item onclick={() => (urlDialogOpen = true)}>
+					<Link />Import from URL…
 				</DropdownMenu.Item>
 			</DropdownMenu.Content>
 		</DropdownMenu.Root>
@@ -340,3 +363,30 @@
 	onchange={handleImportRdfXml}
 />
 <input bind:this={carapaceFileInput} type="file" accept=".carapace" class="hidden" onchange={handleImportCarapace} />
+
+<Dialog.Root bind:open={urlDialogOpen}>
+	<Dialog.Content>
+		<form onsubmit={handleImportUrl} class="grid gap-4">
+			<Dialog.Header>
+				<Dialog.Title>Import from URL</Dialog.Title>
+				<Dialog.Description>
+					Load a Turtle or RDF/XML file from the web. The server must allow cross-origin (CORS) requests.
+				</Dialog.Description>
+			</Dialog.Header>
+			<Input
+				type="url"
+				bind:value={urlInput}
+				placeholder="https://example.org/ontology.ttl"
+				required
+				disabled={urlLoading}
+				autofocus
+			/>
+			<Dialog.Footer>
+				<Button type="button" variant="outline" onclick={() => (urlDialogOpen = false)}>Cancel</Button>
+				<Button type="submit" disabled={urlLoading || !urlInput.trim()}>
+					{urlLoading ? "Loading…" : "Import"}
+				</Button>
+			</Dialog.Footer>
+		</form>
+	</Dialog.Content>
+</Dialog.Root>
